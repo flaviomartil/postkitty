@@ -275,3 +275,16 @@ details > summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* filters */
+button.chip { cursor: pointer; font: inherit; color: inherit; text-align: left; }
+button.chip[aria-pressed="true"] { outline: 2px solid var(--pk-accent); outline-offset: 1px; opacity: 1; }
+.filter-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.filter-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--pk-muted); }
+.filter-select {
+  font: 500 13px/1.2 system-ui, sans-serif; color: var(--pk-ink);
+  background: var(--pk-surface); border: 1px solid var(--pk-border);
+  border-radius: 8px; padding: 6px 10px;
+}
+.filter-empty { color: var(--pk-muted); font-size: 14px; margin-top: 12px; }
+.card[hidden], .copy-card[hidden] { display: none; }

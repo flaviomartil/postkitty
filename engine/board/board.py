@@ -667,8 +667,9 @@ def build_card(target: dict, ctx: Ctx) -> str:
     actions.append(adjust_html(target, ctx))
     actions.append('<span class="hermes-status" role="status"></span>')
 
+    platform = str(target.get("platform") or "")
     return (
-        '<article class="card">'
+        f'<article class="card" data-status="{esc(status)}" data-platform="{esc(platform)}">'
         f'<div class="plabel">{esc(target_label(target))}</div>'
         '<div class="body">'
         f'<div class="stage">{toggle}{media_html(target, ctx, alt, bands)}</div>'
@@ -714,8 +715,11 @@ def build_header(ctx: Ctx) -> str:
     chips = []
     for key, count in tally.items():
         cls = "zero" if count == 0 else "bad" if key == "failed" else "ok" if key == "ready" else ""
-        chips.append(f'<div class="chip {cls}"><span class="num">{count}</span>'
-                     f'<span class="lbl">{key}</span></div>')
+        chips.append(
+            f'<button type="button" class="chip {cls}" data-filter-status="{esc(key)}" '
+            f'aria-pressed="false"><span class="num">{count}</span>'
+            f'<span class="lbl">{key}</span></button>'
+        )
     path = str(ctx.job_dir.resolve())
     return (
         '<header class="header"><div class="wrap">'
@@ -839,7 +843,7 @@ def build_copy_card(platform: str, info: dict, ctx: Ctx) -> str:
     if (ctx.job_dir / text_file).is_file():
         links = f' <a href="{esc(text_file)}" aria-label="Open {text_name} for {esc(heading)}">{text_name}</a>'
     return (
-        '<article class="copy-card">'
+        f'<article class="copy-card" data-platform="{esc(platform)}">'
         f'<div class="copy-head"><h3>{esc(heading)}</h3>'
         f'<span class="counts{" over" if over else ""}">{esc(summary)}</span></div>'
         f'{meter}<div class="parts">{"".join(rendered)}</div>'
@@ -870,9 +874,24 @@ def build_files(ctx: Ctx) -> str:
     targets = ctx.manifest.get("targets") or []
     if not targets:
         return '<section class="section"><p>No targets yet.</p></section>'
+    platforms_seen: list[str] = []
+    for target in targets:
+        plat = str(target.get("platform") or "")
+        if plat and plat not in platforms_seen:
+            platforms_seen.append(plat)
+    options = ['<option value="">All platforms</option>']
+    for plat in platforms_seen:
+        options.append(f'<option value="{esc(plat)}">{esc(platform_name(plat))}</option>')
+    filter_bar = (
+        '<div class="filter-bar">'
+        '<label class="filter-label">Platform '
+        f'<select class="filter-select" data-filter-platform aria-label="Filter by platform">{"".join(options)}</select>'
+        '</label></div>'
+    )
     cards = "".join(build_card(t, ctx) for t in targets)
+    empty_msg = '<p class="filter-empty" hidden>No matching cards.</p>'
     return (f'<section class="section" aria-label="Files"><h2>Files '
-            f'<small>{len(targets)} targets</small></h2><div class="grid">{cards}</div></section>')
+            f'<small>{len(targets)} targets</small></h2>{filter_bar}<div class="grid">{cards}</div>{empty_msg}</section>')
 
 
 def build_footer(ctx: Ctx) -> str:

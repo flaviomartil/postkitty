@@ -69,6 +69,43 @@
         button.textContent = shown ? "Hide safe area" : "Show safe area";
         button.setAttribute("aria-pressed", String(shown));
       }
+      return;
+    }
+    button = event.target.closest("[data-filter-status]");
+    if (button) {
+      var nextStatus = button.getAttribute("data-filter-status");
+      activeStatus = activeStatus === nextStatus ? "" : nextStatus;
+      document.querySelectorAll("[data-filter-status]").forEach(function (chip) {
+        chip.setAttribute("aria-pressed", String(chip.getAttribute("data-filter-status") === activeStatus));
+      });
+      applyFilters();
     }
   });
+  var activeStatus = "";
+  var activePlatform = "";
+  var platformSelect = typeof document.querySelector === "function"
+    ? document.querySelector("[data-filter-platform]")
+    : null;
+  function applyFilters() {
+    if (typeof document.querySelectorAll !== "function") return;
+    var visible = 0;
+    document.querySelectorAll(".grid .card").forEach(function (card) {
+      var matchStatus = !activeStatus || card.getAttribute("data-status") === activeStatus;
+      var matchPlatform = !activePlatform || card.getAttribute("data-platform") === activePlatform;
+      var showCard = matchStatus && matchPlatform;
+      card.hidden = !showCard;
+      if (showCard) visible += 1;
+    });
+    document.querySelectorAll(".copy-grid .copy-card").forEach(function (card) {
+      card.hidden = Boolean(activePlatform && card.getAttribute("data-platform") !== activePlatform);
+    });
+    var empty = typeof document.querySelector === "function" ? document.querySelector(".filter-empty") : null;
+    if (empty) empty.hidden = visible > 0;
+  }
+  if (platformSelect) {
+    platformSelect.addEventListener("change", function () {
+      activePlatform = platformSelect.value || "";
+      applyFilters();
+    });
+  }
 })();

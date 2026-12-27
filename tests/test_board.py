@@ -354,7 +354,7 @@ def test_failed_redo_uses_existing_kept_file_and_ignores_missing_kept(tmp_path):
         assert '<span class="num">3</span><span class="lbl">failed</span>' in html.split("</header>", 1)[0]
         cards = {
             card.split('<div class="plabel">', 1)[1].split("</div>", 1)[0]: card.split("</article>", 1)[0]
-            for card in html.split('<article class="card">')[1:]
+            for card in html.split('<article class="card"')[1:]
         }
         image_card = cards["X · Image"]
         assert '<span class="pill failed">' in image_card and "Failed</span>" in image_card
@@ -394,6 +394,36 @@ def test_write_board_handles_empty_job(tmp_path):
     for key in ("board", "board_inline", "contact"):
         assert Path(paths[key]).is_file()
     assert Path(paths["contact"]).stat().st_size > 0
+
+
+def test_board_includes_status_and_platform_filters(tmp_path):
+    job_dir = tmp_path / "job"
+    manifest = {
+        "schema": "postkitty.manifest/1",
+        "job": "filter-job",
+        "created": "2026-11-08T12:00:00+00:00",
+        "copy": {
+            "x": {"parts": ["Hello X"], "counts": [7], "limit": 280, "unit": "x_weighted", "ok": True},
+            "linkedin": {"parts": ["Hello LI"], "counts": [8], "limit": 3000, "unit": "codepoints", "ok": True},
+        },
+        "targets": [
+            {"id": "x_image", "platform": "x", "status": "ready", "file": None, "checks": [], "repairs": []},
+            {"id": "linkedin_image", "platform": "linkedin", "status": "failed", "file": None, "checks": [], "repairs": []},
+        ],
+    }
+    paths = write_board(job_dir, manifest)
+    for key in ("board", "board_inline"):
+        html = Path(paths[key]).read_text(encoding="utf-8")
+        assert '<button type="button" class="chip ok" data-filter-status="ready" aria-pressed="false">' in html
+        assert '<button type="button" class="chip bad" data-filter-status="failed" aria-pressed="false">' in html
+        assert 'data-status="ready" data-platform="x"' in html
+        assert 'data-status="failed" data-platform="linkedin"' in html
+        assert '<article class="copy-card" data-platform="x">' in html
+        assert '<article class="copy-card" data-platform="linkedin">' in html
+        assert 'data-filter-platform' in html
+        assert '<option value="x">X</option>' in html
+        assert '<option value="linkedin">LinkedIn</option>' in html
+        assert 'class="filter-empty" hidden>No matching cards.</p>' in html
 
 
 HOSTILE = '<script>alert("x")</script> & "quotes" \'single\' <img src=x onerror=alert(1)> Üç 写真'
