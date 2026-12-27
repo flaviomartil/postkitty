@@ -125,7 +125,7 @@ when the source has transparency and the platform takes PNG.
 
 | Applies to | Limit | Value | Kind | Checked | Source |
 |---|---|---|---|---|---|
-| Text | Length | 63,206 characters (not confirmed on a Facebook help or developer page; value carried from seed data) | advised | 2026-11-11 | [facebook.com](https://www.facebook.com/help/), secondary |
+| Text | Length | 63,206 characters (checked developers.facebook.com/docs/graph-api/reference/page/feed/, facebook.com/help/, and facebook.com/fb-answers/character-limit-facebook-post/ on 2026-12-27; the Graph API and Help Center publish no maximum post text length, and fb-answers is a Meta AI summary of user posts rather than official docs, so 63,206 stays a secondary seed recommendation) | advised | 2026-12-27 | [developers.facebook.com](https://developers.facebook.com/docs/graph-api/reference/page/feed/), secondary |
 | `facebook_reel`, video, `ready/facebook/reel.mp4` | Output size | 1080×1920 | required | | |
 |  | Aspect ratio, one of | 9:16 (1080 x 1920 recommended, 540 x 960 minimum) | advised | 2026-11-11 | [developers.facebook.com](https://developers.facebook.com/docs/video-api/guides/reels-publishing) |
 |  | Keep clear of the edges | top 14%, bottom 35%, side 6% | advised | 2026-11-11 | [facebook.com](https://www.facebook.com/business/ads-guide/update/video/facebook-facebook-reels) |
