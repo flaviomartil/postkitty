@@ -16,7 +16,7 @@ from .engine import doctor, job, pipeline, probe
 from .engine.detect import models
 from .engine.text import fit
 
-USAGE = "Usage: hermes postkitty <make|redo|check|platforms|doctor|jobs> ..., see hermes postkitty --help"
+USAGE = "Usage: hermes postkitty <make|redo|check|fit|platforms|doctor|jobs> ..., see hermes postkitty --help"
 
 
 def setup(subparser: argparse.ArgumentParser) -> None:
@@ -51,7 +51,14 @@ def setup(subparser: argparse.ArgumentParser) -> None:
     make.add_argument("--cover-at", type=float, metavar="SECONDS",
                       help="The time of the cover frame in every video target, inside the trim")
     redo.add_argument("--captions", help="An .srt or .vtt file to burn into a video target, or none to take them off")
-    for parser in (setup_check, listing, check, make):
+    fit_cmd = subs.add_parser("fit", help="Preview text counts, limits, overflow, and thread parts without creating a job")
+    fit_text = fit_cmd.add_mutually_exclusive_group()
+    fit_text.add_argument("--text", help="The post text to check")
+    fit_text.add_argument("--text-file", help="A UTF-8 file that holds the post text")
+    fit_cmd.add_argument("--platforms", help="Comma-separated platform names, for example x,linkedin")
+    fit_cmd.add_argument("--no-split-threads", action="store_true",
+                         help="Do not split long X, Threads or Bluesky text into a thread")
+    for parser in (setup_check, listing, check, make, fit_cmd):
         parser.add_argument("--json", action="store_true", help="Print the result as one JSON object")
     recent = subs.add_parser("jobs", help="List recent jobs in the output folder, newest first")
     recent.add_argument("--limit", type=int, default=20, help="Maximum number of jobs to show")
@@ -86,6 +93,8 @@ def run(args: argparse.Namespace) -> int:
                 return 0 if report["ok"] else 1
             if sub == "check":
                 return _check(args)
+            if sub == "fit":
+                return _fit(args)
             if sub == "make":
                 return _make(args)
             if sub == "redo":
@@ -189,6 +198,43 @@ def _redo(args: argparse.Namespace) -> int:
     (row,) = pipeline.redo({"job": args.job, "target": args.target, **override})["targets"]
     _print_target(row)
     return 0 if row["status"] in {"ready", "repaired"} else 1
+
+
+def _fit(args: argparse.Namespace) -> int:
+    if args.text_file:
+        text = Path(args.text_file).expanduser().read_text(encoding="utf-8-sig")
+    elif args.text is not None:
+        text = args.text
+    else:
+        raise ValueError("give --text or --text-file")
+    wanted = [
+        pipeline.ALIASES.get(name.strip().lower(), name.strip().lower())
+        for name in (args.platforms or "").split(",")
+        if name.strip()
+    ]
+    if args.platforms is not None and not wanted:
+        raise ValueError("--platforms must list at least one platform")
+    available = [
+        name for name in command.platforms.load_platforms()
+        if "limit" in command.platforms.text_limits(name)
+    ]
+    for name in wanted:
+        if name not in available:
+            if name in command.platforms.load_platforms():
+                raise ValueError(f"platform {name!r} has no text limit")
+            raise KeyError(f"unknown platform {name!r}")
+    report = fit.check_text(text, wanted or available, split_threads=not args.no_split_threads)
+    passed = all(item["ok"] or not item["hard"] for item in report.values())
+    if args.json:
+        _print_json({"pass": passed, "platforms": report})
+    else:
+        for name, item in report.items():
+            unit = fit.unit_words(item["unit"])
+            parts = len(item["parts"])
+            part_label = f"{parts} part" if parts == 1 else f"{parts} parts"
+            state = "ok" if item["ok"] else ("soft limit" if not item["hard"] else f"over by {item['overflow']} {unit}")
+            print(f"{name:<12} {item['count']}/{item['limit']} {unit}  overflow={item['overflow']}  {part_label}  {state}")
+    return 0 if passed else 1
 
 
 def _jobs(args: argparse.Namespace) -> int:

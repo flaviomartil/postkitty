@@ -488,3 +488,44 @@ def test_cli_check_all_targets_errors(out_dir, tmp_path, capsys, monkeypatch):
 
     monkeypatch.setattr(pipeline, "check_targets", lambda path: [])
     assert cli.run(parse("check", "photo.jpg", "--all-targets")) == 2
+
+
+def test_cli_fit_reports_counts_and_exits_without_creating_job(tmp_path, capsys, monkeypatch):
+    from postkitty.engine import pipeline
+
+    out_dir = tmp_path / "jobs"
+    monkeypatch.setattr(pipeline, "jobs_dir", lambda: out_dir)
+    assert cli.run(parse("fit", "--text", "Hello world", "--platforms", "x,linkedin")) == 0
+    out = capsys.readouterr().out
+    assert "x " in out and "linkedin " in out and "overflow=0" in out and "1 part" in out
+    assert not out_dir.exists()
+
+    # --text-file form with JSON output and thread splitting.
+    draft = tmp_path / "draft.txt"
+    draft.write_text(" ".join(["word"] * 70), encoding="utf-8")
+    assert cli.run(parse("fit", "--text-file", str(draft), "--platforms", "x", "--json")) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["pass"] is True
+    assert len(payload["platforms"]["x"]["parts"]) > 1
+    assert not out_dir.exists()
+
+    # Over a hard limit exits 1.
+    assert cli.run(parse("fit", "--text", "word " * 900, "--platforms", "linkedin")) == 1
+    assert "over by 1500 characters" in capsys.readouterr().out
+    assert not out_dir.exists()
+
+    # Omitting --platforms reports every platform with a text limit without creating a job folder.
+    assert cli.run(parse("fit", "--text", "Hello", "--json")) == 0
+    all_payload = json.loads(capsys.readouterr().out)
+    expected = {name for name in platforms.load_platforms() if "limit" in platforms.text_limits(name)}
+    assert set(all_payload["platforms"]) == expected
+    assert not out_dir.exists()
+
+
+def test_cli_fit_exits_two_for_bad_input(tmp_path, capsys):
+    assert cli.run(parse("fit")) == 2
+    assert capsys.readouterr().err.startswith("postkitty: ")
+    assert cli.run(parse("fit", "--text", "   ")) == 2
+    assert cli.run(parse("fit", "--text", "Hello", "--platforms", "unknown_net")) == 2
+    assert cli.run(parse("fit", "--text", "Hello", "--platforms", ",")) == 2
+    assert cli.run(parse("fit", "--text-file", str(tmp_path / "missing.txt"))) == 2

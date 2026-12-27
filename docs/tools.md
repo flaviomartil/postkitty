@@ -172,6 +172,7 @@ hermes postkitty doctor
 | `hermes postkitty make [FILES...]` | Scans the files, writes the text files, renders and checks every target, and prints one line per text and per target, then the job folder. | `0` when every text and every target is ready or repaired, `1` otherwise |
 | `hermes postkitty redo JOB TARGET` | Makes one target of an existing job again with `--layout`, `--focus` or `--captions` and prints the target row (including the kept file path when a redo fails after an earlier pass). | `0` when the target is ready or repaired, `1` otherwise |
 | `hermes postkitty check FILE` | Checks a file against one target and prints the verdict. | `0` when the file passes, `1` when it fails |
+| `hermes postkitty fit --text TEXT` | Previews text counts, unit, limit, overflow, and thread-part counts without creating a job folder. Accepts `--text-file`, `--platforms`, `--no-split-threads`, and `--json`. | `0` when every hard limit passes, `1` when any hard limit fails, `2` for bad input |
 | `hermes postkitty platforms [name]` | Lists every target with its size and limits, or those of one platform. | `0`, or `2` when the platform name is unknown |
 | `hermes postkitty doctor` | Prints the setup check. | `0` when everything is in place, `1` otherwise |
 | `hermes postkitty jobs [--limit N]` | Lists recent jobs in the output folder, newest first, with target counts and the review board path when present. | `0`, or `2` when `--limit` is less than 1 |
